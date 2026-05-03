@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'reinert.py@gmail.com';
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validLogo() {
+      return request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp)');
+    }
+
+    match /accounts/{uid}/branding/{fileName} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create, update: if (isSelf(uid) || isAdmin()) && validLogo();
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+  }
+}
